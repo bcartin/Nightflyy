@@ -45,6 +45,11 @@ struct NFPPerk: Identifiable {
         isEvent = true
     }
 
+    /// Whose staff hand over the perk: the event for event perks, otherwise the venue.
+    var redeemingStaffName: String {
+        isEvent ? title : venueName
+    }
+
     var redemptionSteps: [String] {
         if isEvent {
             [

@@ -24,7 +24,7 @@ struct RedeemCodeView: View {
                             .clipShape(.circle)
                             .padding(.top, 48)
 
-                        Text("Instructions for\n\(perk.venueName) Staff (ONLY)")
+                        Text("Instructions for\n\(perk.redeemingStaffName) Staff (ONLY)")
                             .font(.title2)
                             .bold()
                             .multilineTextAlignment(.center)
@@ -32,7 +32,7 @@ struct RedeemCodeView: View {
                         VStack(spacing: 24) {
                             RedeemInstructionSection(number: 1, title: "Provide Nightflyy Plus Member with:") {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(Text(perk.perkName).foregroundStyle(.onlineBlue)) at \(Text(perk.venueName))")
+                                    Text("\(Text(perk.perkName).foregroundStyle(.onlineBlue)) at \(Text(perk.redeemingStaffName))")
                                         .bold()
 
                                     Text("Note: This can only be done once per redemption.")
