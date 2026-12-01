@@ -138,6 +138,22 @@ struct PerkShareTests {
         #expect(try #require(drawnRow) >= Int(clearRows))
     }
 
+    /// The template is added as a sticker over the user's own photo or video, so only the branding is drawn.
+    @Test func templateIsTheBrandingOnATransparentBackground() throws {
+        let viewModel = PerkShareViewModel(perk: NFPPerk(event: Event(perkName: "Free Drink")))
+        viewModel.cardSize = CGSize(width: 390, height: 700)
+
+        let data = try #require(viewModel.templateImageData())
+        let image = try #require(UIImage(data: data)?.cgImage)
+        let pixels = try #require(Pixels(image))
+
+        #expect(image.width == 390 * 3)
+        #expect(image.height == 700 * 3)
+        // A corner is clear, and the venue image is drawn in the bottom-right.
+        #expect(pixels.alpha(column: 0, row: 0) == 0)
+        #expect(pixels.alpha(column: image.width - 60 * 3, row: image.height - 60 * 3) == 255)
+    }
+
     @Test func renderSizeCropsWiderVideoToTheCardShape() {
         #expect(PerkShareVideo.renderSize(for: CGSize(width: 1080, height: 1920), aspectRatio: 0.5) == CGSize(width: 960, height: 1920))
     }

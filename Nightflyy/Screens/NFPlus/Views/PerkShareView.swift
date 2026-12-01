@@ -8,7 +8,8 @@
 import SwiftUI
 
 /// Camera screen for sharing a redeemed perk: tap for a photo or hold for a video under the perk
-/// branding, then share or save it through the share sheet (which includes Save Image and Save Video), or cancel.
+/// branding, then share or save it through the share sheet (which includes Save Image and Save Video), or close.
+/// The side menu flips the camera and saves the branding alone as a template.
 struct PerkShareView: View {
 
     @Environment(\.dismiss) private var dismiss
@@ -47,19 +48,29 @@ struct PerkShareView: View {
                                       onRelease: viewModel.shutterReleased)
                     .allowsHitTesting(viewModel.canUseShutter)
                     .opacity(viewModel.canUseShutter ? 1 : 0.5)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .leading) {
-                        if viewModel.canFlipCamera && viewModel.cameraAccess == .granted && !viewModel.isRecording {
-                            Button("Flip Camera", systemImage: "arrow.triangle.2.circlepath", action: viewModel.flipCamera)
-                                .labelStyle(.iconOnly)
-                                .font(.title2)
-                                .frame(width: 52, height: 52)
-                                .background(.ultraThinMaterial, in: .circle)
-                                .disabled(!viewModel.isCameraReady)
-                                .padding(.leading, 32)
-                        }
-                    }
                     .padding(.bottom, 24)
+
+                    if !viewModel.isRecording {
+                        PerkCameraSideMenu(canFlipCamera: viewModel.canFlipCamera && viewModel.cameraAccess == .granted,
+                                           isFlipEnabled: viewModel.isCameraReady,
+                                           isSavingTemplate: viewModel.templateSaveStatus == .saving,
+                                           onFlipCamera: viewModel.flipCamera,
+                                           onSaveTemplate: { Task { await viewModel.saveTemplate() } })
+                        // Bottom left, above the shutter: clear of the perk name and the venue image.
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading)
+                        .padding(.bottom, 128)
+                    }
+
+                    if let message = viewModel.templateSaveMessage {
+                        Text(message)
+                            .font(.subheadline)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(.ultraThinMaterial, in: .capsule)
+                            .frame(maxHeight: .infinity)
+                            .transition(.opacity)
+                    }
                 }
 
                 if viewModel.hasResult {
@@ -72,6 +83,7 @@ struct PerkShareView: View {
                 }
             }
             .clipShape(.rect(cornerRadius: 24))
+            .animation(.default, value: viewModel.templateSaveMessage)
             .onGeometryChange(for: CGSize.self) { proxy in
                 proxy.size
             } action: { size in
@@ -106,7 +118,7 @@ struct PerkShareView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Cancel")
+                    Text("Close")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

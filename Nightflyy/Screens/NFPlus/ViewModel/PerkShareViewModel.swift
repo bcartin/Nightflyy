@@ -7,10 +7,11 @@
 
 import AVFoundation
 import OSLog
+import Photos
 import SwiftUI
 
 /// Drives the perk share camera: camera permission, tap for a photo or hold for a video,
-/// and the branded photo or video to share.
+/// the branded photo or video to share, and saving the branding alone as a template.
 @Observable @MainActor
 final class PerkShareViewModel {
 
@@ -18,6 +19,14 @@ final class PerkShareViewModel {
         case unknown
         case granted
         case denied
+    }
+
+    enum TemplateSaveStatus {
+        case saving
+        case saved
+        /// The user didn't allow adding to Photos.
+        case denied
+        case failed
     }
 
     /// How long the shutter must be held before it records instead of taking a photo.
@@ -47,6 +56,18 @@ final class PerkShareViewModel {
     var videoPlayer: AVQueuePlayer?
     /// Size of the on-screen card, so the shared photo or video matches what the user saw.
     var cardSize: CGSize = .zero
+    /// Progress of the last Save Template tap; cleared shortly after it finishes.
+    var templateSaveStatus: TemplateSaveStatus?
+
+    /// What to tell the user about the last Save Template tap.
+    var templateSaveMessage: String? {
+        switch templateSaveStatus {
+        case .saved: "Template saved to Photos"
+        case .denied: "Allow Nightflyy to add to Photos in Settings"
+        case .failed: "Couldn't save the template"
+        case .saving, nil: nil
+        }
+    }
 
     /// A finished photo or video is showing instead of the camera.
     var hasResult: Bool {
@@ -56,6 +77,7 @@ final class PerkShareViewModel {
     private var holdTask: Task<Void, Never>?
     private var pressStartedRecording = false
     private var videoLooper: AVPlayerLooper?
+    private var clearTemplateStatusTask: Task<Void, Never>?
 
     init(perk: NFPPerk, redeemedDate: Date = .now) {
         self.perk = perk
@@ -244,6 +266,57 @@ final class PerkShareViewModel {
         renderer.scale = 3
         if let image = renderer.uiImage {
             shareImage = Image(uiImage: image)
+        }
+    }
+
+    // MARK: Template
+
+    /// The branding alone, as it sits on a photo, on a transparent background: a PNG to add as a
+    /// sticker over a photo or video in Instagram or another app.
+    func templateImageData() -> Data? {
+        let size = cardSizeOrDefault
+        let renderer = ImageRenderer(content: PerkShareOverlayView(venueImage: venueImage, perkName: perk.perkName,
+                                                                   dateText: dateText)
+            .frame(width: size.width, height: size.height))
+        renderer.scale = 3
+        renderer.isOpaque = false
+        return renderer.uiImage?.pngData()
+    }
+
+    func saveTemplate() async {
+        guard templateSaveStatus != .saving else { return }
+        clearTemplateStatusTask?.cancel()
+        templateSaveStatus = .saving
+        templateSaveStatus = await addTemplateToPhotos()
+        clearTemplateStatusTask = Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            templateSaveStatus = nil
+        }
+    }
+
+    private func addTemplateToPhotos() async -> TemplateSaveStatus {
+        guard let data = templateImageData() else { return .failed }
+        switch await PHPhotoLibrary.requestAuthorization(for: .addOnly) {
+        case .authorized, .limited:
+            break
+        default:
+            return .denied
+        }
+        do {
+            try await Self.addToPhotos(data)
+            return .saved
+        } catch {
+            Logger.general.error("Error saving perk template: \(error.localizedDescription)")
+            return .failed
+        }
+    }
+
+    /// Saved as PNG data, not a UIImage, so Photos keeps the transparency.
+    /// Nonisolated so the change block doesn't run as main-actor code on Photos' own queue.
+    private nonisolated static func addToPhotos(_ data: Data) async throws {
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
         }
     }
 
