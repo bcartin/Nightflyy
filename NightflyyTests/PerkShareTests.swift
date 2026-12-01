@@ -119,6 +119,25 @@ struct PerkShareTests {
         }
     }
 
+    /// Instagram draws its progress bar, profile name and close button over the top of a story, so the
+    /// branding must start below that strip.
+    @Test func overlayLeavesTheTopOfTheStoryClear() throws {
+        let size = CGSize(width: 390, height: 700)
+        let renderer = ImageRenderer(content: PerkShareOverlayView(venueImage: nil, perkName: "Free Drink",
+                                                                   dateText: "Monday, Nov 2")
+            .frame(width: size.width, height: size.height))
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        let pixels = try #require(Pixels(image))
+
+        // The text shadow can reach a few points above the logo.
+        let clearRows = StoryTopInsetLayout.topInset(forHeight: size.height) - 8
+        let drawnRow = (0..<image.height).first { row in
+            (0..<image.width).contains { pixels.alpha(column: $0, row: row) > 0 }
+        }
+        #expect(try #require(drawnRow) >= Int(clearRows))
+    }
+
     @Test func renderSizeCropsWiderVideoToTheCardShape() {
         #expect(PerkShareVideo.renderSize(for: CGSize(width: 1080, height: 1920), aspectRatio: 0.5) == CGSize(width: 960, height: 1920))
     }
@@ -186,5 +205,9 @@ private struct Pixels {
         let red = data[index], green = data[index + 1], blue = data[index + 2]
         if red > green && red > blue { return .red }
         return green > blue ? .green : .blue
+    }
+
+    func alpha(column: Int, row: Int) -> UInt8 {
+        data[(row * width + column) * 4 + 3]
     }
 }
