@@ -489,7 +489,7 @@
 				INFOPLIST_KEY_NSLocationUsageDescription = "This app uses your location to display nearby events.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "This app uses your location to display nearby events.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Nightflyy uses the microphone to record sound with the video of your Nightflyy+ perk.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Nightflyy saves your Nightflyy+ perk photo or video to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Nightflyy saves your Nightflyy+ perk photo, video or template to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -540,7 +540,7 @@
 				INFOPLIST_KEY_NSLocationUsageDescription = "This app uses your location to display nearby events.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "This app uses your location to display nearby events.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Nightflyy uses the microphone to record sound with the video of your Nightflyy+ perk.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Nightflyy saves your Nightflyy+ perk photo or video to your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Nightflyy saves your Nightflyy+ perk photo, video or template to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
