@@ -52,6 +52,14 @@ struct PerkSearchTests {
         ])
     }
 
+    @Test func eventPerksAreRedeemedByTheEventStaff() {
+        let event = NFPPerk(event: Event(eventName: "Thanksgiving Finale", eventVenue: "Phoenix Bar & Lounge", perkName: "BOGO Ticket"))
+        let venue = NFPPerk(venue: Account(name: "Aqua Vitae", perkName: "Free Drink"))
+
+        #expect(event.redeemingStaffName == "Thanksgiving Finale")
+        #expect(venue.redeemingStaffName == "Aqua Vitae")
+    }
+
     @Test func venuePerkInstructionsSendYouToTheServer() {
         let perk = NFPPerk(venue: Account(name: "Aqua Vitae", perkName: "Free Drink"))
 
