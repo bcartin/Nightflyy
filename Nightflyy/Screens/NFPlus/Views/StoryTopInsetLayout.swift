@@ -12,8 +12,9 @@ import SwiftUI
 /// apps draw over the top of a story.
 struct StoryTopInsetLayout: Layout {
 
-    /// Instagram asks for the top 14% of a story (250 of 1920 pixels) to be kept clear.
-    static let storyTopFraction: CGFloat = 0.14
+    /// Instagram's story controls end about 9.5% of the way down a shared card (it crops the card a little
+    /// to fill the screen). With the overlay's own padding, 8% starts the logo just below them.
+    static let storyTopFraction: CGFloat = 0.08
 
     var fraction: CGFloat = storyTopFraction
 
