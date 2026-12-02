@@ -60,6 +60,25 @@ struct PerkSearchTests {
         #expect(venue.redeemingStaffName == "Aqua Vitae")
     }
 
+    @Test func eventStaffRedeemAndCheckTheGuestIn() {
+        let perk = NFPPerk(event: Event(eventName: "Thanksgiving Finale", perkName: "BOGO Ticket"))
+
+        #expect(perk.staffRedeemInstructions == "Enter your 4-digit code below and swipe to redeem. Then provide the above perk.")
+        #expect(perk.staffFinishTitle == "How to Check guest in")
+        #expect(perk.staffFinishInstructions
+                == "If they also have a ticket, scan the customer's ticket from the 3rd-party platform (Ex. Eventbrite, Posh, Dice, etc.)")
+    }
+
+    @Test func venueStaffRedeemAndCheckOut() {
+        let perk = NFPPerk(venue: Account(name: "Aqua Vitae", perkName: "Free Drink"))
+
+        #expect(perk.staffRedeemInstructions == "Enter your 4 digit venue code below and swipe to redeem. Next, provide the above perk. "
+                + "Once redeemed, it can not be used again until the following Monday.")
+        #expect(perk.staffFinishTitle == "How to Checkout")
+        #expect(perk.staffFinishInstructions
+                == "In your POS, add the perk items to the check and apply the \"Nightflyy\" discount to the final bill.")
+    }
+
     @Test func venuePerkInstructionsSendYouToTheServer() {
         let perk = NFPPerk(venue: Account(name: "Aqua Vitae", perkName: "Free Drink"))
 
