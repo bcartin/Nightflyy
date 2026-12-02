@@ -50,6 +50,30 @@ struct NFPPerk: Identifiable {
         isEvent ? title : venueName
     }
 
+    /// Step 2 of the staff instructions on the redeem screen.
+    var staffRedeemInstructions: String {
+        if isEvent {
+            "Enter your 4-digit code below and swipe to redeem. Then provide the above perk."
+        } else {
+            "Enter your 4 digit venue code below and swipe to redeem. Next, provide the above perk. "
+                + "Once redeemed, it can not be used again until the following Monday."
+        }
+    }
+
+    /// Title of step 3 of the staff instructions: checking the guest in at an event, or out at a venue.
+    var staffFinishTitle: String {
+        isEvent ? "How to Check guest in" : "How to Checkout"
+    }
+
+    var staffFinishInstructions: String {
+        if isEvent {
+            "If they also have a ticket, scan the customer's ticket from the 3rd-party platform "
+                + "(Ex. Eventbrite, Posh, Dice, etc.)"
+        } else {
+            "In your POS, add the perk items to the check and apply the \"Nightflyy\" discount to the final bill."
+        }
+    }
+
     var redemptionSteps: [String] {
         if isEvent {
             [

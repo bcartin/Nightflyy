@@ -43,10 +43,7 @@ struct RedeemCodeView: View {
 
                             RedeemInstructionSection(number: 2, title: "How to Redeem") {
                                 VStack {
-                                    Text("""
-                                        Enter your 4 digit venue code below and swipe to redeem. Next, provide the above perk. \
-                                        Once redeemed, it can not be used again until the following Monday.
-                                        """)
+                                    Text(perk.staffRedeemInstructions)
                                         .frame(maxWidth: .infinity, alignment: .leading)
 
                                     TextField("", text: $viewModel.venueCode, prompt: Text("0000").foregroundStyle(.white.opacity(0.15)))
@@ -65,8 +62,8 @@ struct RedeemCodeView: View {
                                 }
                             }
 
-                            RedeemInstructionSection(number: 3, title: "How to Checkout") {
-                                Text("In your POS, add the perk items to the check and apply the \"Nightflyy\" discount to the final bill.")
+                            RedeemInstructionSection(number: 3, title: perk.staffFinishTitle) {
+                                Text(perk.staffFinishInstructions)
                             }
                         }
                         .padding()
