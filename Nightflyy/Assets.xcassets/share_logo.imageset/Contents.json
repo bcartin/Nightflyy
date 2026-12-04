@@ -1,15 +1,12 @@
 {
   "images" : [
     {
-      "filename" : "plus_button_borderless.pdf",
+      "filename" : "share_logo.png",
       "idiom" : "universal"
     }
   ],
   "info" : {
     "author" : "xcode",
     "version" : 1
-  },
-  "properties" : {
-    "preserves-vector-representation" : true
   }
 }

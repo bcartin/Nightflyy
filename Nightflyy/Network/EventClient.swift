@@ -193,12 +193,29 @@ class EventClient {
             .updateData([FirestoreCollections.Events.assignedTo: ""])
     }
 
-    static func fetchEventByRedemptionCode(code: String) async throws -> Event? {
+    /// Every event with this perk redemption code. Codes aren't unique; a venue may reuse one for each of its events.
+    static func fetchEventsByRedemptionCode(code: String) async throws -> [Event] {
         let query = FirebaseManager.shared.db.collection(FirestoreCollections.Events.value)
             .whereField(FirestoreCollections.Events.perkRedemptionCode, isEqualTo: code)
         let snapshot = try await query.getDocuments()
-        let document = snapshot.documents.first
-        return try document?.data(as: Event.self)
+        return snapshot.documents.compactMap { try? $0.data(as: Event.self) }
+    }
+
+    static func fetchNightflyyPlusEvents() async -> [Event] {
+        var events: [Event] = .init()
+        do {
+            let eventsRef = FirebaseManager.shared.db.collection(FirestoreCollections.Events.value)
+                .whereField(FirestoreCollections.Events.hasPerk, isEqualTo: true)
+                .whereField(FirestoreCollections.Events.endDate, isGreaterThan: Date())
+            let snapshot = try await eventsRef.getDocuments()
+            events = try snapshot.documents.map({ document in
+                return try document.data(as: Event.self)
+            })
+        } catch {
+            Logger.network.error("Error fetching nfp events: \(error.localizedDescription)")
+            return events
+        }
+        return events
     }
 
 }
@@ -269,7 +286,11 @@ extension EventClient: EventClientProtocol {
         try await Self.declineClaim(eventId: eventId)
     }
 
-    func fetchEventByRedemptionCode(code: String) async throws -> Event? {
-        try await Self.fetchEventByRedemptionCode(code: code)
+    func fetchEventsByRedemptionCode(code: String) async throws -> [Event] {
+        try await Self.fetchEventsByRedemptionCode(code: code)
+    }
+
+    func fetchNightflyyPlusEvents() async -> [Event] {
+        await Self.fetchNightflyyPlusEvents()
     }
 }

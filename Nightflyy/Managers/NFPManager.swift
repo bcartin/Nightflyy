@@ -48,7 +48,10 @@ class NFPManager {
     }
 
     var hasCredits: Bool {
-        accountManager.account?.plusCredits ?? 0 > 0 + (UserDefaultsKeys.bonusCredit.getValue() ?? 0)
+        // A saved bonus credit would otherwise still count.
+        if isMockPlusMember && isMockNoCredits { return false }
+        let bonusCredits: Int = UserDefaultsKeys.bonusCredit.getValue() ?? 0
+        return (accountManager.account?.plusCredits ?? 0) + bonusCredits > 0
     }
 
     var showNFPView: Bool = false
@@ -94,7 +97,31 @@ class NFPManager {
         }
     }
 
+    // Testing switches, set in Edit Scheme > Arguments. They read launch arguments rather than
+    // UserDefaults so a stored value can't switch them on; only Xcode can pass arguments.
+
+    /// `-mockPlusMember`: act as a subscriber with one credit. In memory only: skips Qonversion and
+    /// never saves the mocked membership. Redemption still checks codes for real.
+    private var isMockPlusMember: Bool {
+        ProcessInfo.processInfo.arguments.contains("-mockPlusMember")
+    }
+
+    /// `-mockNoCredits`: with `-mockPlusMember`, act as a subscriber who has used this week's credit.
+    private var isMockNoCredits: Bool {
+        ProcessInfo.processInfo.arguments.contains("-mockNoCredits")
+    }
+
+    /// `-mockRedemption`: any code redeems successfully and nothing is written to Firestore.
+    private var isMockRedemption: Bool {
+        ProcessInfo.processInfo.arguments.contains("-mockRedemption")
+    }
+
     func checkSubscriptionStatus() async {
+        if isMockPlusMember {
+            accountManager.account?.plusMember = true
+            accountManager.account?.plusCredits = isMockNoCredits ? 0 : 1
+            return
+        }
         do {
             let status = try await iapManager.checkPermissions()
             updatePlusMemberStatus(status: status)
@@ -155,36 +182,34 @@ class NFPManager {
         }
     }
 
-    func redeemCredit(code: String) async throws {
-        var redemptionID: String?
-        var redemptionName: String?
-        var redemptionType: RedemptionType?
-
-        if let venue = try await accountClient.fetchVenueByRedemptionCode(code: code) {
-            redemptionID = venue.id
-            redemptionName = venue.name
-            redemptionType = .venue
-        } else if let event = try await eventClient.fetchEventByRedemptionCode(code: code) {
-            redemptionID = event.id
-            redemptionName = event.eventName
-            redemptionType = .event
+    /// Redeems the member's credit with a venue or event code.
+    /// - Parameter acceptedIDs: When set, the code must belong to one of these venues or events.
+    func redeemCredit(code: String, acceptedIDs: Set<String>? = nil) async throws {
+        if isMockRedemption {
+            // Any code works and nothing is written; spending the credit is in memory only.
+            accountManager.account?.plusCredits = 0
+            return
         }
 
-        guard let uid = accountManager.account?.uid,
-              let redemptionID,
-              let redemptionName
-        else {
-            throw AccountError.invalidCode
-        }
+        guard let uid = accountManager.account?.uid else { throw AccountError.invalidCode }
+        let target = try RedemptionTarget.matching(
+            venues: try await accountClient.fetchVenuesByRedemptionCode(code: code),
+            events: try await eventClient.fetchEventsByRedemptionCode(code: code),
+            acceptedIDs: acceptedIDs
+        )
 
-        let redemption = NFPRedemption(venueID: redemptionID, venueName: redemptionName, redemptionType: redemptionType, date: Date(), clientID: uid)
+        let redemption = NFPRedemption(venueID: target.id, venueName: target.name, redemptionType: target.type,
+                                       date: Date(), clientID: uid)
         try redemption.save()
 
         if UserDefaultsKeys.bonusCredit.getValue() ?? 0 > 0 {
             UserDefaultsKeys.bonusCredit.removeValue()
         } else {
             accountManager.account?.plusCredits = 0
-            try accountManager.account?.save()
+            // Saving would write the mocked membership to Firestore.
+            if !isMockPlusMember {
+                try accountManager.account?.save()
+            }
         }
         localNotifications.removeScheduledNotification(type: .perkReminder)
     }
