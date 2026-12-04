@@ -8,23 +8,24 @@
 import Foundation
 
 enum AccountError: Error {
-    
+
     case invalidUsername
     case usernameTaken
     case missingRequiredFields
     case passwordsDontMatch
     case passwordTooShort
     case invalidCode
+    case codeForDifferentVenue
     case invalidAge
     case invalidEmail
 
 }
 
 extension AccountError: LocalizedError {
-    
+
     public var errorDescription: String? {
         switch self {
-            
+
         case .invalidUsername:
             "Invalid Username"
         case .usernameTaken:
@@ -37,11 +38,13 @@ extension AccountError: LocalizedError {
             "Password is too short"
         case .invalidCode:
             "Invalid code"
+        case .codeForDifferentVenue:
+            "This code is for a different venue than the selected perk"
         case .invalidAge:
             "Must be over 18 to sign up"
         case .invalidEmail:
             "Invalid email address"
         }
     }
-    
+
 }
